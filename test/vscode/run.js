@@ -49,6 +49,11 @@ writeFileSync(join(workspace, ".vscode", "settings.json"), JSON.stringify({
 	"intelephense.telemetry.enabled": false,
 }, null, "\t"));
 
+// The chat input of a new window can take the focus and keep it while the
+// window is in the background. Format Document then formats the chat input.
+mkdirSync(join(work, "user", "User"), { recursive: true });
+writeFileSync(join(work, "user", "User", "settings.json"), JSON.stringify({ "chat.disableAIFeatures": true }, null, "\t"));
+
 const developmentPaths = [root];
 const extensions = process.env.VSCODE_EXTENSIONS ?? join(homedir(), ".vscode", "extensions");
 const installed = existsSync(extensions) ? readdirSync(extensions) : [];
