@@ -158,6 +158,90 @@ function srednia(array $zmienne) {
 
 	{ name: "C call arguments", lang: "c", input: "void f() { printf(\"%d\\n\", a * 2 + 1); }\n", expected: "void f() { printf(\"%d\\n\", a*2+1); }\n" },
 	{ name: "C do-while", lang: "c", input: "void f() { do { i++; } while (i < n); }\n", expected: "void f() { do { i++; } while (i < n); }\n" },
+
+	{
+		name: "SQL: lists packed, clauses on their own lines",
+		lang: "sql",
+		input: "SELECT kto,\n\tCOUNT(id) as \"ile\"\nFROM spacery\nGROUP BY kto\nORDER BY ile desc,\n\tkto ASC;\n",
+		expected: "SELECT kto, COUNT(id) AS \"ile\"\nFROM spacery\nGROUP BY kto\nORDER BY ile DESC, kto ASC;\n",
+	},
+	{
+		name: "SQL: JOIN at the margin with its ON, LIMIT(1) as written",
+		lang: "sql",
+		input: "SELECT z.imie\nFROM spacery s\n\tFULL JOIN zwierzeta z ON\n\ts.zwierze_id=z.id\nWHERE z.gatunek = 'pies'\nLIMIT(1);",
+		expected: "SELECT z.imie\nFROM spacery s\nFULL JOIN zwierzeta z ON s.zwierze_id = z.id\nWHERE z.gatunek = 'pies'\nLIMIT(1);",
+	},
+	{ name: "SQL: a short query stays on one line", lang: "sql", input: "select * from ksiazki where polka=15;\n", expected: "SELECT * FROM ksiazki WHERE polka = 15;\n" },
+	{
+		name: "SQL: a long line is split, its list wraps at 80",
+		lang: "sql",
+		input: "SELECT d.nazwa_firmy, p.nazwa, COUNT(z.id_zamowienia) AS ilosc, AVG(DATEDIFF(z.a, z.b)) AS dni FROM dostawcy d;\n",
+		expected: "SELECT d.nazwa_firmy, p.nazwa, COUNT(z.id_zamowienia) AS ilosc,\n\tAVG(DATEDIFF(z.a, z.b)) AS dni\nFROM dostawcy d;\n",
+	},
+	{
+		name: "SQL: subqueries are indented, short ones stay inline",
+		lang: "sql",
+		input: "SELECT a FROM t\nWHERE a = (\nSELECT MAX(b) FROM u\nWHERE c IN(SELECT d FROM v)\n);\n",
+		expected: "SELECT a\nFROM t\nWHERE a = (\n\tSELECT MAX(b)\n\tFROM u\n\tWHERE c IN (SELECT d FROM v)\n);\n",
+	},
+	{
+		name: "SQL: a condition that is too long breaks before AND and OR, not inside BETWEEN",
+		lang: "sql",
+		input: "SELECT a\nFROM t\nWHERE pierwsza_kolumna BETWEEN 1 AND 5 AND druga_kolumna IS NOT NULL OR trzecia = 'x';\n",
+		expected: "SELECT a\nFROM t\nWHERE pierwsza_kolumna BETWEEN 1 AND 5\n\tAND druga_kolumna IS NOT NULL\n\tOR trzecia = 'x';\n",
+	},
+	{
+		name: "SQL: operators follow precedence",
+		lang: "sql",
+		input: "UPDATE t SET a=a * 2+1, b = (a + b) * 2 WHERE a > 5 AND b<10 AND c=2;\nSELECT a+b, SUM(a + b), -a, a - -1, COUNT(*) FROM t WHERE a < 10;\n",
+		expected: "UPDATE t SET a = a*2 + 1, b = (a+b)*2 WHERE a>5 AND b<10 AND c = 2;\nSELECT a + b, SUM(a+b), -a, a - -1, COUNT(*) FROM t WHERE a < 10;\n",
+	},
+	{
+		name: "SQL: CREATE TABLE, with names that look like keywords left alone",
+		lang: "sql",
+		input: "create table if not exists klasy\n(\n  id int(11) primary key auto_increment, nazwa varchar(20) not null, -- nazwa\n  date date default null,\n  foreign key (id) references x(id) on delete cascade\n) engine=InnoDB;\n",
+		expected: "CREATE TABLE IF NOT EXISTS klasy (\n\tid INT(11) PRIMARY KEY AUTO_INCREMENT,\n\tnazwa VARCHAR(20) NOT NULL, -- nazwa\n\tdate DATE DEFAULT NULL,\n\tFOREIGN KEY (id) REFERENCES x(id) ON DELETE CASCADE\n) ENGINE=InnoDB;\n",
+	},
+	{
+		name: "SQL: columns lined up by hand stay lined up",
+		lang: "sql",
+		input: "CREATE TABLE t (\n    id   INT         NOT NULL,\n    name VARCHAR(64) NULL\n);\n",
+		expected: "CREATE TABLE t (\n\tid   INT         NOT NULL,\n\tname VARCHAR(64) NULL\n);\n",
+	},
+	{
+		name: "SQL: INSERT keeps its grouping of rows",
+		lang: "sql",
+		input: "insert into t (a,b) values\n  (1,'x'), (2,'y'),\n  (3,'z')\non duplicate key update b=values(b);\n",
+		expected: "INSERT INTO t (a, b) VALUES\n(1, 'x'), (2, 'y'),\n(3, 'z')\nON DUPLICATE KEY UPDATE b = values(b);\n",
+	},
+	{
+		name: "SQL: comments stay where they were",
+		lang: "sql",
+		input: "/* a  b */\nSELECT a, -- first  one\n  b /* x */\nFROM t\n  -- before where\n  WHERE a = 1; -- end\n# mysql  note\n",
+		expected: "/* a  b */\nSELECT a, -- first  one\n\tb /* x */\nFROM t\n-- before where\nWHERE a = 1; -- end\n# mysql  note\n",
+	},
+	{ name: "SQL: names, functions and strings keep their case", lang: "sql", input: "select t.key, left(a, 1), b as desc_, `order`, 'select  from', user from t;\n", expected: "SELECT t.key, left(a, 1), b AS desc_, `order`, 'select  from', user FROM t;\n" },
+	{ name: "SQL: a call is never separated from its parenthesis", lang: "sql", input: "select count(a), count (b) from t where a in(1,2);\n", expected: "SELECT count(a), count (b) FROM t WHERE a IN (1, 2);\n" },
+	{
+		name: "SQL: MySQL strings, quoted names and DELIMITER blocks",
+		lang: "sql",
+		input: "select 'it\\'s;  ok', \"a  b\" from `my  table`;\nDELIMITER $$\ncreate procedure p() begin select  1; end$$\nDELIMITER ;\nselect  1;\n",
+		expected: "SELECT 'it\\'s;  ok', \"a  b\" FROM `my  table`;\nDELIMITER $$\ncreate procedure p() begin select  1; end$$\nDELIMITER ;\nSELECT 1;\n",
+	},
+	{
+		name: "SQL: PostgreSQL casts, dollar quotes, nested comments, json operators",
+		lang: "sql",
+		input: "select a::text, b->>'x', '{}'::jsonb @> c /* a /* b */ c */ from t;\ncreate function f() returns int as $body$\nbegin  return 1; end\n$body$ language plpgsql;\n",
+		expected: "SELECT a::text, b->>'x', '{}'::jsonb @> c /* a /* b */ c */ FROM t;\nCREATE FUNCTION f() returns INT AS $body$\nbegin  return 1; end\n$body$ language plpgsql;\n",
+	},
+	{ name: "SQL: COPY rows are data", lang: "sql", input: "COPY t (a,b) FROM stdin;\n1\t  select  2\n\\.\n\nselect  1;\n", expected: "COPY t (a, b) FROM stdin;\n1\t  select  2\n\\.\n\nSELECT 1;\n" },
+	{ name: "SQL: a trigger body without DELIMITER is left as written", lang: "sql", input: "create trigger g after insert on t begin update  u set a=1; delete  from v; end;\nselect  1;\n", expected: "create trigger g after insert on t begin update  u set a=1; delete  from v; end;\nSELECT 1;\n" },
+	{ name: "SQL: UNION", lang: "sql", input: "select a from t where b = 1\nunion all\nselect a\nfrom u;\n", expected: "SELECT a FROM t WHERE b = 1\nUNION ALL\nSELECT a\nFROM u;\n" },
+	{ name: "SQL: WITH", lang: "sql", input: "with x as (\nselect 1 as a), y as (select 2 as b)\nselect a, b from x, y;\n", expected: "WITH x AS (\n\tSELECT 1 AS a\n),\ny AS (SELECT 2 AS b)\nSELECT a, b FROM x, y;\n" },
+	{ name: "SQL: CASE", lang: "sql", input: "select case when a>5 then 'x' else 'y' end from t;\nselect case a\nwhen 1 then 'x'\nelse 'y' end as z\nfrom t;\n", expected: "SELECT CASE WHEN a > 5 THEN 'x' ELSE 'y' END FROM t;\nSELECT CASE a\n\tWHEN 1 THEN 'x'\n\tELSE 'y'\nEND AS z\nFROM t;\n" },
+	{ name: "SQL: a missing semicolon leaves both queries as written", lang: "sql", input: "select  a\nfrom t\n\nselect  b from u;\nselect  c;\n", expected: "select  a\nfrom t\n\nselect  b from u;\nSELECT c;\n" },
+	{ name: "SQL: Windows line endings, none added inside a string", lang: "sql", input: "SELECT a,\r\n'x\ny'\r\nFROM t;\r\n", expected: "SELECT a, 'x\ny'\r\nFROM t;\r\n" },
+	{ name: "SQL: the classic preset only spaces operators", lang: "sql", preset: "classic", input: "select a*b+c,\n  d\nfrom t;\n", expected: "select a * b + c,\n  d\nfrom t;\n" },
 ];
 
 // Pairs the re-parse check must tell apart (true = same tokens). tree-sitter's
@@ -170,6 +254,20 @@ const guard: [string, string, string, boolean][] = [
 	["php", "<?php f($a + ++$b);", "<?php f($a+++$b);", false],
 	["cpp", "int f() { return a - >b; }", "int f() { return a->b; }", false],
 	["php", "<?php $p = ($a + $b) * 2;", "<?php $p = ($a+$b)*2;", true],
+	["sql", "select a from t;", "SELECT a\nFROM t;", true],
+	["sql", "select a from user;", "SELECT a FROM USER;", false],
+	["sql", "SELECT 'a  b';", "SELECT 'a b';", false],
+	["sql", "SELECT a - -1;", "SELECT a--1;", false],
+	["sql", "SELECT COUNT (a);", "SELECT COUNT(a);", false],
+	["sql", "SELECT 'a'\n'b';", "SELECT 'a' 'b';", false],
+	["sql", "SELECT a -- x\n, b;", "SELECT a -- x , b;", false],
+];
+
+// SQL that cannot be read safely comes back untouched, with the reason.
+const refused: [string, string][] = [
+	["an unterminated string", "select  'abc;\nselect  1;\n"],
+	["an unterminated comment", "select  1; /* abc\n"],
+	["SQL Server batches", "select  1\nGO\nselect  2\nGO\n"],
 ];
 
 export async function selftest(): Promise<boolean> {
@@ -182,6 +280,12 @@ export async function selftest(): Promise<boolean> {
 			failed++;
 			console.log(`FAIL  guard: ${JSON.stringify(a)} vs ${JSON.stringify(b)} should be ${same ? "same" : "different"}`);
 		}
+	}
+	for (const [name, text] of refused) {
+		const result = await format(text, languages.sql!, presets.panto!);
+		const ok = result.text === text && result.skipped !== undefined;
+		if (!ok) failed++;
+		console.log(`${ok ? "ok   " : "FAIL "} refused: ${name}`);
 	}
 	for (const test of cases) {
 		const lang = languages[test.lang]!;
@@ -200,7 +304,7 @@ export async function selftest(): Promise<boolean> {
 			console.log(`ok    ${test.name}`);
 		}
 	}
-	const total = cases.length + guard.length;
+	const total = cases.length + guard.length + refused.length;
 	console.log(`\n${total - failed}/${total} passed`);
 	return failed === 0;
 }

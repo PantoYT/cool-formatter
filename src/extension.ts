@@ -31,6 +31,7 @@ const adapterFor: Record<string, string> = {
 	java: "java",
 	python: "py",
 	rust: "rs",
+	sql: "sql",
 };
 
 // The javascript.format.* / typescript.format.* settings. A value the user set
@@ -126,13 +127,13 @@ const provider: vscode.DocumentFormattingEditProvider = {
 			} catch (error) {
 				output.appendLine(`${document.uri.fsPath}: JS layout failed: ${(error as Error).message}`);
 			}
-		} else if (base === "auto" || base === "extension") {
+		} else if (base === "extension" || (base === "auto" && !("format" in lang))) {
 			const edits = await otherFormatter(document, options);
 			if (edits && edits.length) text = applyEdits(document, edits);
 		}
 		if (token.isCancellationRequested) return undefined;
 
-		const result = await format(text, lang, style);
+		const result = await format(text, lang, style, options.insertSpaces ? " ".repeat(options.tabSize) : "\t");
 		if (result.skipped) output.appendLine(`${document.uri.fsPath}: ${result.skipped}`);
 		return minimalEdit(document, original, result.text);
 	},

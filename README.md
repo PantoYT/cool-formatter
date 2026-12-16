@@ -35,13 +35,14 @@ the syntax tree.
 That is all. Save a file and it is formatted.
 
 - **PHP** (also inside HTML), **C**, **C++**, **JavaScript** and **TypeScript**
-  (JSX/TSX), **C#**, **Java**, **Python** and **Rust** get its spacing; every
-  other language is passed on to its usual formatter.
+  (JSX/TSX), **C#**, **Java**, **Python** and **Rust** get its spacing,
+  **SQL** (MySQL/MariaDB and PostgreSQL) its spacing and layout; every other
+  language is passed on to its usual formatter.
 - `for ($i=0; $i<$n; $i++)`, `$x>0 && $y<10`, `($a+$b)*($a-$b)`,
   `"Total: ".$sum`, `$n+=1`.
 - K&R braces, `} else {`, one blank line between functions and `=>` lined up
   in multi-line PHP arrays, whatever the other formatter did.
-- Quotes, comments and line breaks are never touched, and a result that would
+- Quotes and comments are never touched, and a result that would
   read differently to the compiler is thrown away (see Safety).
 
 ## Why another tool
@@ -73,6 +74,46 @@ leaves arrays and blank lines alone. Bit operators, shifts, `instanceof`, `in`,
 `is` and Rust ranges are always left as written, and so are Rust macro
 arguments such as `println!(...)`, which the grammar sees as raw tokens.
 
+## SQL
+
+```sql
+-- before
+select kto,
+	COUNT(id) as "ile"
+from spacery s
+	inner join zwierzeta z on s.zwierze_id=z.id
+where z.wiek > 2 and z.wiek < 10
+group by kto
+order by ile desc,
+	kto;
+
+-- after
+SELECT kto, COUNT(id) AS "ile"
+FROM spacery s
+INNER JOIN zwierzeta z ON s.zwierze_id = z.id
+WHERE z.wiek>2 AND z.wiek<10
+GROUP BY kto
+ORDER BY ile DESC, kto;
+```
+
+- Each clause and each `JOIN` with its `ON` starts a line at the margin. Lists
+  stay on one line and wrap, indented, only past 80 columns; a longer
+  condition breaks before `AND` and `OR`.
+- A query written on one line stays there if it fits.
+- Subqueries are indented inside their parentheses. `CREATE TABLE` has a column
+  per line (columns you lined up by hand stay lined up), `INSERT` a row per
+  line, or as many as you grouped on it.
+- Keywords and column types are upper-cased; names and functions keep their
+  case.
+- Operators follow the table above, with `AND`/`OR` as the loosest.
+- `DELIMITER` blocks, trigger bodies, `$$` bodies, `COPY` rows and psql
+  commands are left as written, and so is a statement that does not add up,
+  such as two queries with the semicolon between them missing.
+
+MySQL/MariaDB and PostgreSQL are supported, and SQLite for what it shares with
+them. SQL Server and Oracle scripts are left alone when they have `GO` or `/`
+lines. The `classic` preset only spaces the operators.
+
 ## VS Code
 
 Install it from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=panto.cool-formatter)
@@ -92,8 +133,8 @@ save)**, or one line in your settings:
 
 Languages it has rules for (`php`, `c`, `cpp`, `javascript`,
 `javascriptreact`, `typescript`, `typescriptreact`, `csharp`, `java`,
-`python`, `rust`) get its spacing and braces; every other language (HTML, CSS,
-JSON, Markdown, ...) is passed on to the formatter VS Code has for it. The
+`python`, `rust`, `sql`) get its spacing and braces; every other language (HTML,
+CSS, JSON, Markdown, ...) is passed on to the formatter VS Code has for it. The
 style travels with the extension: K&R braces, semicolons and `case` placement
 come from the preset, so a fresh machine formats the same way without any
 other settings.
@@ -107,6 +148,8 @@ operators, so one Format Document or format-on-save does both:
   quotes, and it does not depend on which other formatter is installed;
   Prettier would turn `'a'` into `"a"`. The preset fills in semicolons and
   `case` placement unless you set them yourself.
+- SQL is laid out by Cool Formatter itself, so SQLTools or another SQL
+  formatter does not run. It indents with the tabs or spaces of the editor.
 - Every other language goes through the formatter extension VS Code offers for
   it: Intelephense, C/C++, C#, Ruff, rust-analyzer and so on.
 
@@ -147,7 +190,8 @@ and overrides single options, for the extension and the command line alike:
 
 Every option of `src/style.ts` can be set; spacing values are `tight`,
 `spaced` or `keep`, plus `align` for `arrowMultiLine`, and `functionGap` is
-`one` or `keep`.
+`one` or `keep`. For SQL there are `sqlLayout` (`compact` or `keep`),
+`sqlKeywords` (`upper` or `keep`) and `sqlWidth` (80).
 
 </details>
 
@@ -163,6 +207,13 @@ Every option of `src/style.ts` can be set; spacing values are `tight`,
   `$x . 5` does not become `$x .5`, `a / *p` does not become a comment.
 - The result is parsed again and must give exactly the same tokens, otherwise
   the file is returned unchanged.
+- SQL also gets new line breaks and keyword case, so its check is stricter: the
+  tokens must match in order, strings and comments byte for byte, and only a
+  keyword may change case. MySQL and PostgreSQL read `#`, `--`, backslashes and
+  `$$` differently; a file that could be either must pass under the rules of
+  both. One thing does depend on the text of a query: MySQL names a column
+  without an alias after the expression as written, so `count(a + b)` becomes
+  a column called `count(a+b)`.
 
 It was run over about 500 real files from school, olympiad and personal
 projects, and each changed file was checked with the language's own tools:
@@ -171,6 +222,12 @@ TypeScript parser's tokens for JS (32), Python's `tokenize` (100) and
 identical `javac` bytecode for the Java files that compile on their own (7).
 None differed. Rust and C# rely on the checks above.
 
+For SQL, 77 files (2 MB of school tasks, schemas and dumps) were loaded before
+and after formatting into MariaDB 10.4, and the PostgreSQL ones into
+PostgreSQL: query results and database dumps were the same, apart from the
+order of rows that tie in an `ORDER BY`, which also varies between two runs of
+the same file.
+
 </details>
 
 <details>
@@ -178,7 +235,7 @@ None differed. Rust and C# rely on the checks above.
 
 
 ```sh
-npm test               # selftest, 78 cases
+npm test               # selftest, 111 cases
 npm run typecheck
 npm run test:vscode    # extension tests in a throwaway VS Code instance
 ```
@@ -211,7 +268,9 @@ nearest-neighbour, so every pixel stays a sharp 4x4 square.
 Parsing is done by [tree-sitter](https://tree-sitter.github.io/) grammars
 compiled to WebAssembly, so nothing native is installed. A new language needs
 an adapter in `src/languages.ts` that names its node types (`tree` shows
-them) and selftest cases. Go is left out on purpose: gofmt already spaces
+them) and selftest cases. SQL has no grammar that covers both MySQL and
+PostgreSQL, so it has its own lexer (`src/sqllexer.ts`) and layout
+(`src/sql.ts`). Go is left out on purpose: gofmt already spaces
 by precedence and Go code is expected to be gofmt'ed.
 
 </details>

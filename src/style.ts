@@ -24,6 +24,9 @@ export interface Style {
 	arrowMultiLine: Spacing;         // => in an array literal spanning lines; "align" lines them up
 	functionGap: "one" | "keep";     // blank lines between neighbouring function definitions
 	braces: "attach" | "keep";       // { on the line of its header, } else { on one line
+	sqlLayout: "compact" | "keep";   // a clause per line, lists packed up to sqlWidth
+	sqlKeywords: "upper" | "keep";
+	sqlWidth: number;                // where compact SQL wraps, with a tab counted as 4
 	// JS/TS layout options (javascript.format.* names) the preset brings along;
 	// a value set in VS Code by the user still wins.
 	jsLayout: Record<string, unknown>;
@@ -45,6 +48,9 @@ export const presets: Record<string, Style> = {
 		arrowMultiLine: "align",
 		functionGap: "one",
 		braces: "attach",
+		sqlLayout: "compact",
+		sqlKeywords: "upper",
+		sqlWidth: 80,
 		jsLayout: { semicolons: "insert", indentSwitchCase: false },
 	},
 	classic: {
@@ -62,6 +68,9 @@ export const presets: Record<string, Style> = {
 		arrowMultiLine: "keep",
 		functionGap: "keep",
 		braces: "keep",
+		sqlLayout: "keep",
+		sqlKeywords: "keep",
+		sqlWidth: 80,
 		jsLayout: {},
 	},
 };
@@ -87,6 +96,12 @@ export function resolveStyle(preset: string, overrides: Record<string, unknown> 
 			if (value !== "one" && value !== "keep") throw new Error(`"functionGap" must be one or keep`);
 		} else if (key === "braces") {
 			if (value !== "attach" && value !== "keep") throw new Error(`"braces" must be attach or keep`);
+		} else if (key === "sqlLayout") {
+			if (value !== "compact" && value !== "keep") throw new Error(`"sqlLayout" must be compact or keep`);
+		} else if (key === "sqlKeywords") {
+			if (value !== "upper" && value !== "keep") throw new Error(`"sqlKeywords" must be upper or keep`);
+		} else if (key === "sqlWidth") {
+			if (!Number.isInteger(value) || Number(value)<20) throw new Error(`"sqlWidth" must be a whole number, at least 20`);
 		} else if (typeof current === "string" && !spacingValues.has(String(value))) {
 			throw new Error(`"${key}" must be tight, spaced, keep or align`);
 		}

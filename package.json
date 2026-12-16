@@ -29,6 +29,9 @@
 		"java",
 		"python",
 		"rust",
+		"sql",
+		"mysql",
+		"postgresql",
 		"tree-sitter"
 	],
 	"engines": {
@@ -64,7 +67,7 @@
 						"none"
 					],
 					"enumDescriptions": [
-						"Lay the document out first: JavaScript and TypeScript with VS Code's own formatting engine, other languages with their formatter extension (Intelephense, C/C++, ...). Languages without their own rules are simply passed to that extension.",
+						"Lay the document out first: JavaScript and TypeScript with VS Code's own formatting engine, SQL with Cool Formatter's own layout, other languages with their formatter extension (Intelephense, C/C++, ...). Languages without their own rules are simply passed to that extension.",
 						"Always use the formatter extension VS Code offers for the language, Prettier included",
 						"Only fix operator spacing"
 					],

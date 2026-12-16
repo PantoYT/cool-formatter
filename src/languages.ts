@@ -3,6 +3,10 @@
 // spacing rules care about. Adding a language means writing one of these and
 // its selftest cases. `cool-formatter tree <file>` prints the node types of a file.
 
+import type { Result } from "./core.ts";
+import { formatSql, readsSame } from "./sql.ts";
+import type { Style } from "./style.ts";
+
 export interface Adapter {
 	id: string;
 	grammar: string;                  // module path of the .wasm grammar
@@ -20,6 +24,17 @@ export interface Adapter {
 	functions?: Set<string>;          // definitions that get one blank line between them
 	blocks?: Set<string>;             // bodies whose { can move up to the line of their header
 }
+
+// A language with a formatter of its own instead of a grammar. It does the
+// whole job, line breaks included, so no base formatter runs before it.
+export interface OwnFormatter {
+	id: string;
+	extensions: string[];
+	format(source: string, style: Style, indent?: string): Result;
+	same(a: string, b: string): boolean; // the safety check
+}
+
+export type Language = Adapter | OwnFormatter;
 
 const set = (...items: string[]) => new Set(items);
 const none = new Map<string, Set<string>>();
@@ -163,9 +178,11 @@ const rs: Adapter = {
 	loops: none,
 };
 
-export const languages: Record<string, Adapter> = { php, c, cpp, js, ts, tsx, cs, java, py, rs };
+const sql: OwnFormatter = { id: "sql", extensions: [".sql"], format: formatSql, same: readsSame };
 
-export function languageForPath(path: string): Adapter | undefined {
+export const languages: Record<string, Language> = { php, c, cpp, js, ts, tsx, cs, java, py, rs, sql };
+
+export function languageForPath(path: string): Language | undefined {
 	const lower = path.toLowerCase();
 	return Object.values(languages).find(lang => lang.extensions.some(ext => lower.endsWith(ext)));
 }

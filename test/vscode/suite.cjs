@@ -79,6 +79,9 @@ exports.run = async function () {
 		check("the setup command makes it the default formatter",
 			vscode.workspace.getConfiguration("editor").inspect("defaultFormatter").globalValue, "panto.cool-formatter");
 
+		// SQL has its own layout and needs no base formatter.
+		check("SQL", await formatted(path.join(ws, "a.sql"), "select kto,\n\tcount(id) as ile\nfrom spacery\ngroup by kto;\n"), "SELECT kto, count(id) AS ile\nFROM spacery\nGROUP BY kto;\n");
+
 		check(".cool-formatter.json picks the classic preset",
 			await formatted(path.join(ws, "classic", "b.php"), "<?php\n$p = ($a+$b)*($a-$b);\n"),
 			"<?php\n$p = ($a + $b) * ($a - $b);\n");

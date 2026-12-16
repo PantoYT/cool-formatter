@@ -12,6 +12,7 @@ rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist/grammars", { recursive: true });
 copyFileSync(require.resolve("web-tree-sitter/web-tree-sitter.wasm"), "dist/web-tree-sitter.wasm");
 for (const lang of Object.values(languages)) {
+	if ("format" in lang) continue; // has no grammar
 	copyFileSync(require.resolve(lang.grammar), join("dist/grammars", basename(lang.grammar)));
 }
 

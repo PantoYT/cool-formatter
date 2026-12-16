@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { configFileName, loadStyle } from "./config.ts";
 import { format } from "./core.ts";
-import { type Adapter, languageForPath, languages } from "./languages.ts";
+import { type Language, languageForPath, languages } from "./languages.ts";
 import { parserFor } from "./parser.ts";
 import { defaultPreset, presets, type Style } from "./style.ts";
 
@@ -41,7 +41,7 @@ function styleFor(path: string | undefined, preset: string | undefined): Style {
 	}
 }
 
-function languageOf(path: string | undefined, id: string | undefined): Adapter {
+function languageOf(path: string | undefined, id: string | undefined): Language {
 	if (id) return languages[id] ?? fail(`unknown language "${id}"`);
 	const lang = path ? languageForPath(path) : undefined;
 	return lang ?? fail(`can't tell the language of ${path ?? "stdin"}, pass --lang`);
@@ -49,6 +49,7 @@ function languageOf(path: string | undefined, id: string | undefined): Adapter {
 
 async function printTree(path: string, id: string | undefined): Promise<void> {
 	const lang = languageOf(path, id);
+	if ("format" in lang) fail(`${lang.id} is formatted without a syntax tree`);
 	const tree = (await parserFor(lang)).parse(readFileSync(path, "utf8"));
 	if (!tree) fail("parser returned no tree");
 	const walk = (node: NonNullable<typeof tree>["rootNode"], depth: number, field: string | null): void => {

@@ -5,7 +5,7 @@
 // result is parsed again and must give exactly the same tokens.
 
 import type { Node, Tree } from "web-tree-sitter";
-import type { Adapter } from "./languages.ts";
+import type { Adapter, Language } from "./languages.ts";
 import { parserFor } from "./parser.ts";
 import type { Spacing, Style } from "./style.ts";
 
@@ -346,7 +346,8 @@ function sameTokens(a: Tree, b: Tree): boolean {
 }
 
 // The last line of defence, exported so the selftest can prove it bites.
-export async function tokenizesSame(a: string, b: string, lang: Adapter): Promise<boolean> {
+export async function tokenizesSame(a: string, b: string, lang: Language): Promise<boolean> {
+	if ("format" in lang) return lang.same(a, b);
 	const parser = await parserFor(lang);
 	const x = parser.parse(a);
 	const y = parser.parse(b);
@@ -367,7 +368,8 @@ export async function plan(source: string, lang: Adapter, style: Style): Promise
 	return edits;
 }
 
-export async function format(source: string, lang: Adapter, style: Style): Promise<Result> {
+export async function format(source: string, lang: Language, style: Style, indent?: string): Promise<Result> {
+	if ("format" in lang) return lang.format(source, style, indent);
 	const parser = await parserFor(lang);
 	try {
 		const tree = parser.parse(source);
