@@ -32,6 +32,7 @@ const adapterFor: Record<string, string> = {
 	python: "py",
 	rust: "rs",
 	sql: "sql",
+	plaintext: "txt",
 };
 
 // The javascript.format.* / typescript.format.* settings. A value the user set
@@ -104,7 +105,10 @@ const provider: vscode.DocumentFormattingEditProvider = {
 		const settings = vscode.workspace.getConfiguration("coolFormatter", document);
 		const base = settings.get<string>("baseFormatter", "auto");
 		const id = adapterFor[document.languageId];
-		const lang = id ? languages[id] : undefined;
+		let lang = id ? languages[id] : undefined;
+		// Plain text is also the language of logs, licences and files VS Code
+		// can't place, so SQL is looked for only in .txt files and new documents.
+		if (lang?.id === "txt" && !document.isUntitled && !document.uri.path.toLowerCase().endsWith(".txt")) lang = undefined;
 
 		// A language without an adapter: pass it on (HTML, CSS, JSON, ...).
 		if (!lang) return base === "none" ? undefined : otherFormatter(document, options);
@@ -115,6 +119,11 @@ const provider: vscode.DocumentFormattingEditProvider = {
 		} catch (error) {
 			vscode.window.showErrorMessage(`Cool Formatter: ${(error as Error).message}`);
 			return undefined;
+		}
+
+		if (lang.id === "txt") {
+			if (settings.get<boolean>("sqlInText", false)) style.sqlInText = "format";
+			if (style.sqlInText === "keep") return base === "none" ? undefined : otherFormatter(document, options);
 		}
 
 		const original = document.getText();
@@ -134,6 +143,7 @@ const provider: vscode.DocumentFormattingEditProvider = {
 		if (token.isCancellationRequested) return undefined;
 
 		const result = await format(text, lang, style, options.insertSpaces ? " ".repeat(options.tabSize) : "\t");
+		if (lang.id === "txt" && !result.changed && base !== "none") return otherFormatter(document, options);
 		if (result.skipped) output.appendLine(`${document.uri.fsPath}: ${result.skipped}`);
 		return minimalEdit(document, original, result.text);
 	},

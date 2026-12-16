@@ -75,6 +75,10 @@ exports.run = async function () {
 		const html = await formatted(path.join(ws, "a.html"), "<div><p>x</p>\n</div>\n");
 		check("HTML is passed on to VS Code's HTML formatter", html !== "<div><p>x</p>\n</div>\n", true);
 
+		check("a .txt file is left alone by default", await formatted(path.join(ws, "off.txt"), "select a,b from t;\n"), "select a,b from t;\n");
+		await vscode.workspace.getConfiguration("coolFormatter").update("sqlInText", true, vscode.ConfigurationTarget.Global);
+		check("SQL in a .txt file", await formatted(path.join(ws, "a.txt"), "Opis  1:\nselect a,b from t;\n"), "Opis  1:\nSELECT a, b FROM t;\n");
+
 		await vscode.commands.executeCommand("coolFormatter.useEverywhere");
 		check("the setup command makes it the default formatter",
 			vscode.workspace.getConfiguration("editor").inspect("defaultFormatter").globalValue, "panto.cool-formatter");

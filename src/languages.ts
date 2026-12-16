@@ -5,6 +5,7 @@
 
 import type { Result } from "./core.ts";
 import { formatSql, readsSame } from "./sql.ts";
+import { formatSqlInText } from "./sqltext.ts";
 import type { Style } from "./style.ts";
 
 export interface Adapter {
@@ -31,7 +32,7 @@ export interface OwnFormatter {
 	id: string;
 	extensions: string[];
 	format(source: string, style: Style, indent?: string): Result;
-	same(a: string, b: string): boolean; // the safety check
+	same?(a: string, b: string): boolean; // the safety check
 }
 
 export type Language = Adapter | OwnFormatter;
@@ -179,8 +180,10 @@ const rs: Adapter = {
 };
 
 const sql: OwnFormatter = { id: "sql", extensions: [".sql"], format: formatSql, same: readsSame };
+// Plain text: only the SQL statements in it.
+const txt: OwnFormatter = { id: "txt", extensions: [".txt"], format: formatSqlInText };
 
-export const languages: Record<string, Language> = { php, c, cpp, js, ts, tsx, cs, java, py, rs, sql };
+export const languages: Record<string, Language> = { php, c, cpp, js, ts, tsx, cs, java, py, rs, sql, txt };
 
 export function languageForPath(path: string): Language | undefined {
 	const lower = path.toLowerCase();

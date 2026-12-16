@@ -27,6 +27,7 @@ export interface Style {
 	sqlLayout: "compact" | "keep";   // a clause per line, lists packed up to sqlWidth
 	sqlKeywords: "upper" | "keep";
 	sqlWidth: number;                // where compact SQL wraps, with a tab counted as 4
+	sqlInText: "format" | "keep";    // SQL statements found inside .txt files; experimental, off in every preset
 	// JS/TS layout options (javascript.format.* names) the preset brings along;
 	// a value set in VS Code by the user still wins.
 	jsLayout: Record<string, unknown>;
@@ -51,6 +52,7 @@ export const presets: Record<string, Style> = {
 		sqlLayout: "compact",
 		sqlKeywords: "upper",
 		sqlWidth: 80,
+		sqlInText: "keep",
 		jsLayout: { semicolons: "insert", indentSwitchCase: false },
 	},
 	classic: {
@@ -71,6 +73,7 @@ export const presets: Record<string, Style> = {
 		sqlLayout: "keep",
 		sqlKeywords: "keep",
 		sqlWidth: 80,
+		sqlInText: "keep",
 		jsLayout: {},
 	},
 };
@@ -100,6 +103,8 @@ export function resolveStyle(preset: string, overrides: Record<string, unknown> 
 			if (value !== "compact" && value !== "keep") throw new Error(`"sqlLayout" must be compact or keep`);
 		} else if (key === "sqlKeywords") {
 			if (value !== "upper" && value !== "keep") throw new Error(`"sqlKeywords" must be upper or keep`);
+		} else if (key === "sqlInText") {
+			if (value !== "format" && value !== "keep") throw new Error(`"sqlInText" must be format or keep`);
 		} else if (key === "sqlWidth") {
 			if (!Number.isInteger(value) || Number(value)<20) throw new Error(`"sqlWidth" must be a whole number, at least 20`);
 		} else if (typeof current === "string" && !spacingValues.has(String(value))) {

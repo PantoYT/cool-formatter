@@ -347,7 +347,7 @@ function sameTokens(a: Tree, b: Tree): boolean {
 
 // The last line of defence, exported so the selftest can prove it bites.
 export async function tokenizesSame(a: string, b: string, lang: Language): Promise<boolean> {
-	if ("format" in lang) return lang.same(a, b);
+	if ("format" in lang) return lang.same?.(a, b) ?? a === b;
 	const parser = await parserFor(lang);
 	const x = parser.parse(a);
 	const y = parser.parse(b);

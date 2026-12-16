@@ -73,6 +73,14 @@
 					],
 					"default": "auto",
 					"description": "What happens before the operator spacing pass."
+				},
+				"coolFormatter.sqlInText": {
+					"type": "boolean",
+					"default": false,
+					"tags": [
+						"experimental"
+					],
+					"description": "Experimental: in .txt files, format the SQL statements found between the text and leave the rest as it is."
 				}
 			}
 		},

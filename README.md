@@ -110,6 +110,13 @@ ORDER BY ile DESC, kto;
   commands are left as written, and so is a statement that does not add up,
   such as two queries with the semicolon between them missing.
 
+Experimental and off by default: in `.txt` files, such as an exercise sheet with the queries under their
+descriptions, only the SQL is formatted: statements that start a line (also
+after `1.` or `a:`), end it with a semicolon and have the shape of SQL. The
+text around them stays as it is. Turn it on with the VS Code setting
+`coolFormatter.sqlInText`, or with `"sqlInText": "format"` in
+`.cool-formatter.json`, which the command line reads too.
+
 MySQL/MariaDB and PostgreSQL are supported, and SQLite for what it shares with
 them. SQL Server and Oracle scripts are left alone when they have `GO` or `/`
 lines. The `classic` preset only spaces the operators.
@@ -191,7 +198,8 @@ and overrides single options, for the extension and the command line alike:
 Every option of `src/style.ts` can be set; spacing values are `tight`,
 `spaced` or `keep`, plus `align` for `arrowMultiLine`, and `functionGap` is
 `one` or `keep`. For SQL there are `sqlLayout` (`compact` or `keep`),
-`sqlKeywords` (`upper` or `keep`) and `sqlWidth` (80).
+`sqlKeywords` (`upper` or `keep`), `sqlWidth` (80) and `sqlInText` (`keep`
+or `format`).
 
 </details>
 
@@ -235,7 +243,7 @@ the same file.
 
 
 ```sh
-npm test               # selftest, 111 cases
+npm test               # selftest, 116 cases
 npm run typecheck
 npm run test:vscode    # extension tests in a throwaway VS Code instance
 ```

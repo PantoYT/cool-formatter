@@ -4,7 +4,7 @@
 import { format, tokenizesSame } from "./core.ts";
 import { jsLayout, type LayoutSettings } from "./jslayout.ts";
 import { languages } from "./languages.ts";
-import { presets } from "./style.ts";
+import { presets, type Style } from "./style.ts";
 
 interface Case {
 	name: string;
@@ -12,6 +12,7 @@ interface Case {
 	input: string;
 	expected: string;
 	preset?: string;
+	sqlInText?: "format" | "keep";
 	// Run the JS/TS layout engine first, as the extension does.
 	layout?: { file: string; settings: LayoutSettings };
 }
@@ -241,6 +242,37 @@ function srednia(array $zmienne) {
 	{ name: "SQL: CASE", lang: "sql", input: "select case when a>5 then 'x' else 'y' end from t;\nselect case a\nwhen 1 then 'x'\nelse 'y' end as z\nfrom t;\n", expected: "SELECT CASE WHEN a > 5 THEN 'x' ELSE 'y' END FROM t;\nSELECT CASE a\n\tWHEN 1 THEN 'x'\n\tELSE 'y'\nEND AS z\nFROM t;\n" },
 	{ name: "SQL: a missing semicolon leaves both queries as written", lang: "sql", input: "select  a\nfrom t\n\nselect  b from u;\nselect  c;\n", expected: "select  a\nfrom t\n\nselect  b from u;\nSELECT c;\n" },
 	{ name: "SQL: Windows line endings, none added inside a string", lang: "sql", input: "SELECT a,\r\n'x\ny'\r\nFROM t;\r\n", expected: "SELECT a, 'x\ny'\r\nFROM t;\r\n" },
+	{
+		name: "text: queries between sentences, the rest untouched",
+		lang: "txt",
+		input: "Zapytanie 1:  wybierające pola\nselect  z tabeli\n\nselect a,b from t where c=1;\n\nupdate t set a  \"x\" where b=1\n",
+		expected: "Zapytanie 1:  wybierające pola\nselect  z tabeli\n\nSELECT a, b FROM t WHERE c = 1;\n\nupdate t set a  \"x\" where b=1\n",
+	},
+	{
+		name: "text: nothing happens unless it is turned on",
+		lang: "txt",
+		sqlInText: "keep",
+		input: "select  a,b from t;\n",
+		expected: "select  a,b from t;\n",
+	},
+	{
+		name: "text: numbered queries line up after the number",
+		lang: "txt",
+		input: "1. select a,b from t;\n2. SELECT a FROM t JOIN u ON t.id =\nu.id WHERE b = ';\nx';\na:\n    select a\n    from t;\r\n",
+		expected: "1. SELECT a, b FROM t;\n2. SELECT a\n   FROM t\n   JOIN u ON t.id = u.id\n   WHERE b = ';\nx';\na:\n    SELECT a\n    FROM t;\r\n",
+	},
+	{
+		name: "text: a query without a semicolon does not swallow the next one",
+		lang: "txt",
+		input: "1. select  a from t\n2. select  b from t;\n",
+		expected: "1. select  a from t\n2. SELECT b FROM t;\n",
+	},
+	{
+		name: "text: sentences that start like SQL",
+		lang: "txt",
+		input: "Select an item  from the list;\nselect an item  from list;\nUpdate your  settings;\ncreate user  accounts;\nDelete from  the disk;\nwith care,  as (always);\n",
+		expected: "Select an item  from the list;\nselect an item  from list;\nUpdate your  settings;\ncreate user  accounts;\nDelete from  the disk;\nwith care,  as (always);\n",
+	},
 	{ name: "SQL: the classic preset only spaces operators", lang: "sql", preset: "classic", input: "select a*b+c,\n  d\nfrom t;\n", expected: "select a * b + c,\n  d\nfrom t;\n" },
 ];
 
@@ -289,14 +321,15 @@ export async function selftest(): Promise<boolean> {
 	}
 	for (const test of cases) {
 		const lang = languages[test.lang]!;
-		const style = presets[test.preset ?? "panto"]!;
+		const preset = presets[test.preset ?? "panto"]!;
+		const style: Style = { ...preset, sqlInText: test.sqlInText ?? "format" };
 		const laid = (text: string) => test.layout ? jsLayout(text, test.layout.file, test.layout.settings) : text;
 		const first = await format(laid(test.input), lang, style);
 		const again = await format(laid(test.expected), lang, style);
 		const problems: string[] = [];
 		if (first.text !== test.expected) problems.push(`got:\n${first.text}\nexpected:\n${test.expected}`);
 		if (again.text !== test.expected) problems.push(`not stable, formatting the expected text gives:\n${again.text}`);
-		if (first.skipped) problems.push(`skipped: ${first.skipped}`);
+		if (first.skipped && test.sqlInText !== "keep") problems.push(`skipped: ${first.skipped}`);
 		if (problems.length) {
 			failed++;
 			console.log(`FAIL  ${test.name}\n${problems.join("\n")}\n`);

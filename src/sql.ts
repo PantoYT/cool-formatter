@@ -183,6 +183,7 @@ class Statement {
 			else if (now === "OFFSET" && this.tokens[this.next(i)]?.kind !== "punct" && this.tokens[this.next(i, -1)]?.kind === "number") raise(i);
 			else if ((now === "NULLS" && /^(FIRST|LAST)$/.test(after)) || (/^(FIRST|LAST)$/.test(now) && before === "NULLS")) raise(i);
 			else if ((now === "DUPLICATE" || now === "CONFLICT") && before === "ON") raise(i);
+			else if (now === "IDENTIFIED" && after === "BY") raise(i);
 			else if ((now === "DO" && /^(UPDATE|NOTHING)$/.test(after)) || (now === "NOTHING" && before === "DO")) raise(i);
 			else if (now === "PRECISION" && before === "DOUBLE") raise(i);
 			else if (/^(WITH|WITHOUT)$/.test(now) && after === "TIME") raise(i);
@@ -782,7 +783,7 @@ function mayRaise(tokens: Token[], i: number): boolean {
 }
 
 const contextual = new Set([...types, ...columnOptions, ...tableOptions, ...objects, ...objectPrefixes, ...openers,
-	..."END FULL OFFSET NULLS FIRST LAST DUPLICATE CONFLICT TRANSACTION MODIFY CHANGE PRECISION WITHOUT ZONE DO NOTHING".split(" ")]);
+	..."END FULL OFFSET NULLS FIRST LAST DUPLICATE CONFLICT TRANSACTION MODIFY CHANGE PRECISION WITHOUT ZONE DO NOTHING IDENTIFIED".split(" ")]);
 
 export function formatSql(source: string, style: Style, indent = "\t"): Result {
 	const unchanged = (skipped?: string): Result => ({ text: source, changed: false, edits: 0, ...(skipped ? { skipped } : {}) });

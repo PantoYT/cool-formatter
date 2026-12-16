@@ -33,6 +33,17 @@ function fail(message: string): never {
 	process.exit(2);
 }
 
+// Decoding another encoding as UTF-8 would lose its letters on --write.
+function read(path: string): string | null {
+	try {
+		return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(readFileSync(path));
+	} catch (error) {
+		if (!(error instanceof TypeError)) throw error;
+		process.stderr.write(`cool-formatter: ${path}: not UTF-8, left unchanged\n`);
+		return null;
+	}
+}
+
 function styleFor(path: string | undefined, preset: string | undefined): Style {
 	try {
 		return loadStyle(path, preset);
@@ -103,7 +114,8 @@ async function main(): Promise<void> {
 
 	let pending = 0;
 	for (const path of positionals) {
-		const source = readFileSync(path, "utf8");
+		const source = read(path);
+		if (source === null) continue;
 		const result = await format(source, languageOf(path, values.lang), styleFor(path, values.preset));
 		if (result.skipped) process.stderr.write(`cool-formatter: ${path}: ${result.skipped}\n`);
 		if (values.check) {
