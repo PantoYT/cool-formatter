@@ -31,6 +31,8 @@ const adapterFor: Record<string, string> = {
 	java: "java",
 	python: "py",
 	rust: "rs",
+	lua: "lua",
+	luau: "luau",
 	sql: "sql",
 	plaintext: "txt",
 };
@@ -104,7 +106,9 @@ const provider: vscode.DocumentFormattingEditProvider = {
 		if (inFlight.has(document.uri.toString())) return undefined;
 		const settings = vscode.workspace.getConfiguration("coolFormatter", document);
 		const base = settings.get<string>("baseFormatter", "auto");
-		const id = adapterFor[document.languageId];
+		// Without a Luau extension VS Code calls .luau plain text, and some setups
+		// call it lua: the file name decides.
+		const id = document.uri.path.toLowerCase().endsWith(".luau") ? "luau" : adapterFor[document.languageId];
 		let lang = id ? languages[id] : undefined;
 		// Plain text is also the language of logs, licences and files VS Code
 		// can't place, so SQL is looked for only in .txt files and new documents.

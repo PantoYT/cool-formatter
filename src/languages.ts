@@ -13,7 +13,9 @@ export interface Adapter {
 	grammar: string;                  // module path of the .wasm grammar
 	extensions: string[];
 	binary: Set<string>;              // nodes with left / operator / right
-	operatorFields?: string[];        // fields holding the operator token(s); default ["operator"]
+	operatorFields?: string[];        // fields holding the operator token(s); default ["operator"], [] = the unnamed children
+	sameAs?: Record<string, string>;  // operators spaced like another one (Lua ^ is **, elsewhere it is xor)
+	luaLexing?: boolean;              // which characters fuse when a space goes away
 	assignment: Set<string>;          // nodes whose child token is = or a compound assignment
 	conditional: Set<string>;         // ternary a ? b : c
 	grouping: Set<string>;            // ( expression )
@@ -179,11 +181,40 @@ const rs: Adapter = {
 	loops: none,
 };
 
+const lua: Adapter = {
+	id: "lua",
+	functions: set("function_declaration"),
+	grammar: "@tree-sitter-grammars/tree-sitter-lua/tree-sitter-lua.wasm",
+	extensions: [".lua"],
+	binary: set("binary_expression"),
+	sameAs: { "^": "**" },
+	luaLexing: true,
+	// The = of a table field is left as written, like the : of a JS object.
+	assignment: set("assignment_statement", "for_numeric_clause"),
+	conditional: set(),
+	grouping: set("parenthesized_expression"),
+	structural: set("if_statement", "elseif_statement", "while_statement", "repeat_statement"),
+	nested: set("arguments", "bracket_index_expression", "table_constructor", "field"),
+	transparent: set("for_numeric_clause"),
+	loops: new Map([["for_statement", set("clause")]]),
+};
+
+const luau: Adapter = {
+	...lua,
+	id: "luau",
+	grammar: "tree-sitter-luau/tree-sitter-luau.wasm",
+	extensions: [".luau"],
+	operatorFields: [],
+	assignment: set("assignment_statement", "for_numeric_clause", "update_statement", "type_definition"),
+	// An if-expression is Luau's ternary: what is inside it counts as nested.
+	nested: set("arguments", "bracket_index_expression", "table_constructor", "field", "interpolation", "if_expression", "elseif_clause", "else_clause"),
+};
+
 const sql: OwnFormatter = { id: "sql", extensions: [".sql"], format: formatSql, same: readsSame };
 // Plain text: only the SQL statements in it.
 const txt: OwnFormatter = { id: "txt", extensions: [".txt"], format: formatSqlInText };
 
-export const languages: Record<string, Language> = { php, c, cpp, js, ts, tsx, cs, java, py, rs, sql, txt };
+export const languages: Record<string, Language> = { php, c, cpp, js, ts, tsx, cs, java, py, rs, lua, luau, sql, txt };
 
 export function languageForPath(path: string): Language | undefined {
 	const lower = path.toLowerCase();

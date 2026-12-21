@@ -29,6 +29,9 @@
 		"java",
 		"python",
 		"rust",
+		"lua",
+		"luau",
+		"roblox",
 		"sql",
 		"mysql",
 		"postgresql",
@@ -104,11 +107,13 @@
 		"vscode:prepublish": "node scripts/build.js"
 	},
 	"dependencies": {
+		"@tree-sitter-grammars/tree-sitter-lua": "0.4.1",
 		"tree-sitter-c": "0.24.1",
 		"tree-sitter-c-sharp": "0.24.0",
 		"tree-sitter-cpp": "0.23.4",
 		"tree-sitter-java": "0.23.5",
 		"tree-sitter-javascript": "0.25.0",
+		"tree-sitter-luau": "1.2.0",
 		"tree-sitter-php": "0.24.2",
 		"tree-sitter-python": "0.25.0",
 		"tree-sitter-rust": "0.24.0",

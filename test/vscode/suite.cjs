@@ -71,6 +71,15 @@ exports.run = async function () {
 			await formatted(path.join(ws, "A.java"), "class A { int f() { return (a + b) * 2; } }\n"),
 			"class A { int f() { return (a+b)*2; } }\n");
 
+		check("Lua without a base formatter",
+			await formatted(path.join(ws, "a.lua"), "local x = a * b - c\nlocal s = \"n=\" .. x\n"),
+			"local x = a*b - c\nlocal s = \"n=\"..x\n");
+
+		// No Luau extension here, so VS Code calls the file plain text.
+		check("a .luau file is formatted as Luau",
+			await formatted(path.join(ws, "a.luau"), "local n: number = (a + b) * 2\nn += 1\n"),
+			"local n: number = (a+b)*2\nn+=1\n");
+
 		// A language without an adapter is passed on to its own formatter.
 		const html = await formatted(path.join(ws, "a.html"), "<div><p>x</p>\n</div>\n");
 		check("HTML is passed on to VS Code's HTML formatter", html !== "<div><p>x</p>\n</div>\n", true);

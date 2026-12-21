@@ -30,14 +30,24 @@ const fusable = new Set([
 	"<<", ">>", "&&", "||", "??", "?:", "::", "..", "/*", "//", "*/", "<?", "?>", "<>",
 	"&=", "|=", "^=", "##", ".*", "<:", ":>", "<%", "%>", "%:", "!!", "<-", "?.",
 ]);
+// Lua and Luau have fewer of them (a<-1 is fine there).
+const luaFusable = new Set(["--", "..", "==", "~=", "<=", ">=", "<<", ">>", "//", "::", "->"]);
 const word = /[\p{L}\p{N}_$]/u;
 const digit = /[0-9]/;
 
-function fuses(a: string, b: string): boolean {
+function fuses(a: string, b: string, lua = false): boolean {
 	if (!a || !b) return false;
-	if (fusable.has(a + b)) return true;
-	if ((a === "." && digit.test(b)) || (b === "." && digit.test(a))) return true;
+	if ((lua ? luaFusable : fusable).has(a + b)) return true;
+	// In Lua ..5 reads as meant; only a number before the dots goes wrong (below).
+	if (!lua && ((a === "." && digit.test(b)) || (b === "." && digit.test(a)))) return true;
 	return word.test(a) && word.test(b);
+}
+
+// A Lua number swallows the dots that follow it: 1..x is a malformed number.
+function endsInNumber(node: Node): boolean {
+	let leaf = node;
+	while (leaf.childCount) leaf = leaf.child(leaf.childCount - 1)!;
+	return leaf.type === "number";
 }
 
 class Pass {
@@ -69,7 +79,9 @@ class Pass {
 		for (let i=0; i<node.childCount; i++) {
 			const field = node.fieldNameForChild(i);
 			const child = node.child(i);
-			if (child && field && this.operatorFields.has(field)) found.push(child);
+			if (!child) continue;
+			// The Luau grammar has no field for the operator of a binary node.
+			if (this.operatorFields.size ? field && this.operatorFields.has(field) : !child.isNamed) found.push(child);
 		}
 		return found;
 	}
@@ -205,7 +217,8 @@ class Pass {
 		return null;
 	}
 
-	binary(op: string, node: Node): Spacing {
+	binary(token: string, node: Node): Spacing {
+		const op = this.lang.sameAs?.[token] ?? token;
 		if (this.tight.has(op)) return "tight";
 		if (this.spaced.has(op)) return this.loopHeaderTight.has(op) && this.inLoopHeader(node) ? "tight" : "spaced";
 		const group = this.groups.get(op);
@@ -276,9 +289,15 @@ class Pass {
 		const next = op.nextSibling;
 		if (!prev || !next || prev.isExtra || next.isExtra) return;
 		const src = this.source;
+		// A neighbour that starts or ends in a blank was made up by error recovery
+		// (a missing name): the gap to it is not the whole gap, and "spaced" would
+		// add one more space on every run.
+		if (/[ \t]/.test(src[prev.endIndex - 1] ?? "") || /[ \t]/.test(src[next.startIndex] ?? "")) return;
 		if (spacing === "tight") {
 			const text = src.slice(op.startIndex, op.endIndex);
-			if (fuses(src[prev.endIndex - 1] ?? "", text[0] ?? "") || fuses(text[text.length - 1] ?? "", src[next.startIndex] ?? "")) return;
+			const lua = this.lang.luaLexing;
+			if (lua && text.startsWith(".") && endsInNumber(prev)) return;
+			if (fuses(src[prev.endIndex - 1] ?? "", text[0] ?? "", lua) || fuses(text[text.length - 1] ?? "", src[next.startIndex] ?? "", lua)) return;
 		}
 		const want = spacing === "spaced" ? " " : "";
 		this.gap(prev.endIndex, op.startIndex, want);

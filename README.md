@@ -35,7 +35,8 @@ the syntax tree.
 That is all. Save a file and it is formatted.
 
 - **PHP** (also inside HTML), **C**, **C++**, **JavaScript** and **TypeScript**
-  (JSX/TSX), **C#**, **Java**, **Python** and **Rust** get its spacing,
+  (JSX/TSX), **C#**, **Java**, **Python**, **Rust**, **Lua** and **Luau**
+  (Roblox) get its spacing,
   **SQL** (MySQL/MariaDB and PostgreSQL) its spacing and layout; every other
   language is passed on to its usual formatter.
 - `for ($i=0; $i<$n; $i++)`, `$x>0 && $y<10`, `($a+$b)*($a-$b)`,
@@ -59,9 +60,9 @@ for-loop header.
 
 | Operators | Spacing |
 |---|---|
-| `*` `/` `%` `**`, PHP `.`, Python `//` `@` | always tight: `$sum/$n`, `"a".$b` |
-| `==` `!=` `===` `!==` `<=>` `&&` `\|\|` `??` `and` `or` | always spaced, except `==`-like inside a for header |
-| `+` `-` and `<` `>` `<=` `>=` | spaced only when they are the loosest operator of a statement-level expression; tight under a looser operator, in grouping parentheses, call arguments, subscripts, array literals, a ternary or a for header |
+| `*` `/` `%` `**`, PHP `.`, Lua `..` `^`, Python `@`, `//` | always tight: `$sum/$n`, `"a".$b`, `"x: "..x` |
+| `==` `!=` `~=` `===` `!==` `<=>` `&&` `\|\|` `??` `and` `or` | always spaced, except `==`-like inside a for header |
+| `+` `-` and `<` `>` `<=` `>=` | spaced only when they are the loosest operator of a statement-level expression; tight under a looser operator, in grouping parentheses, call arguments, subscripts, array literals, a ternary (or a Luau if-expression) or a for header |
 | `=` | spaced, tight inside a for header |
 | `+=` `-=` `.=` ... | tight: `$n+=1` |
 | `? :` | spaced, `?:` stays whole |
@@ -73,6 +74,23 @@ The `classic` preset puts a space around every operator, as Prettier does, and
 leaves arrays and blank lines alone. Bit operators, shifts, `instanceof`, `in`,
 `is` and Rust ranges are always left as written, and so are Rust macro
 arguments such as `println!(...)`, which the grammar sees as raw tokens.
+
+## Lua and Luau
+
+`.lua` files are read as Lua, `.luau` files as Luau, the Roblox dialect. A
+`.lua` file written in Luau (types, `+=`, `continue`) is only partly formatted,
+so give it the `.luau` extension.
+
+- Unary `-`, `not` and `#`, the `=` of a table field, type annotations and `::`
+  casts are left as written. Long strings and comments are never touched.
+- `..` stays spaced where closing it up would change the code: `1 ..x` (not
+  the malformed number `1..x`), `a.. .5`.
+- The Luau grammar does not know generic function types (`<T>(T) -> T`), type
+  packs (`T...`), attributes such as `@native`, `export type function`,
+  `typeof(x)` inside a type, `read`/`write` properties or `f<<T>>()`. Those
+  places are left as written and the rest of the file is formatted.
+- Indentation comes from the formatter extension, such as StyLua. Without one,
+  and from the command line, it stays as written.
 
 ## SQL
 
@@ -140,7 +158,7 @@ save)**, or one line in your settings:
 
 Languages it has rules for (`php`, `c`, `cpp`, `javascript`,
 `javascriptreact`, `typescript`, `typescriptreact`, `csharp`, `java`,
-`python`, `rust`, `sql`) get its spacing and braces; every other language (HTML,
+`python`, `rust`, `lua`, `luau`, `sql`) get its spacing and braces; every other language (HTML,
 CSS, JSON, Markdown, ...) is passed on to the formatter VS Code has for it. The
 style travels with the extension: K&R braces, semicolons and `case` placement
 come from the preset, so a fresh machine formats the same way without any
@@ -158,7 +176,7 @@ operators, so one Format Document or format-on-save does both:
 - SQL is laid out by Cool Formatter itself, so SQLTools or another SQL
   formatter does not run. It indents with the tabs or spaces of the editor.
 - Every other language goes through the formatter extension VS Code offers for
-  it: Intelephense, C/C++, C#, Ruff, rust-analyzer and so on.
+  it: Intelephense, C/C++, C#, Ruff, rust-analyzer, StyLua and so on.
 
 | Setting | Default | |
 |---|---|---|
@@ -229,6 +247,10 @@ PHP's `token_get_all` (82 files), identical `g++ -S` assembly (65), the
 TypeScript parser's tokens for JS (32), Python's `tokenize` (100) and
 identical `javac` bytecode for the Java files that compile on their own (7).
 None differed. Rust and C# rely on the checks above.
+
+About 1800 Lua and Luau files (game and tool scripts, Lua's own tests, a Roblox
+game) were formatted with both presets and with everything tight, and compared
+by a separate small lexer: no token differed and a second run changed nothing.
 
 For SQL, 77 files (2 MB of school tasks, schemas and dumps) were loaded before
 and after formatting into MariaDB 10.4, and the PostgreSQL ones into

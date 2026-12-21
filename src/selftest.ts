@@ -274,6 +274,23 @@ function srednia(array $zmienne) {
 		expected: "Select an item  from the list;\nselect an item  from list;\nUpdate your  settings;\ncreate user  accounts;\nDelete from  the disk;\nwith care,  as (always);\n",
 	},
 	{ name: "SQL: the classic preset only spaces operators", lang: "sql", preset: "classic", input: "select a*b+c,\n  d\nfrom t;\n", expected: "select a * b + c,\n  d\nfrom t;\n" },
+	{ name: "Lua: the quiz in Lua", lang: "lua", input: "local delta = b * b - 4 * a * c\nlocal p = (a + b) * (a - b)\nif x > 0 and y < 10 then end\nlocal s=a+b", expected: "local delta = b*b - 4*a*c\nlocal p = (a+b)*(a-b)\nif x>0 and y<10 then end\nlocal s = a + b" },
+	{ name: "Lua: concatenation is tight, like PHP's dot", lang: "lua", input: "print(\"Pole: \" .. pole .. \" cm2\")\nlocal s = \"n=\" .. a + 1 .. x1 .. \".\" .. 5", expected: "print(\"Pole: \"..pole..\" cm2\")\nlocal s = \"n=\"..a+1 .. x1..\".\"..5" },
+	{ name: "Lua: dots never fuse with numbers or ...", lang: "lua", input: "local s = 1 ..2\nlocal t = a.. .5\nlocal u = 0xff .. x .. .5\nlocal v = ... .. x\nlocal w = x .. 1", expected: "local s = 1 ..2\nlocal t = a.. .5\nlocal u = 0xff .. x .. .5\nlocal v = ... .. x\nlocal w = x..1" },
+	{ name: "Lua: ~= // and ^", lang: "lua", input: "if a~=b then end\nlocal q = a // 2 + 2 ^ -n ^ 2\nlocal m = x % 2 ^ 8", expected: "if a ~= b then end\nlocal q = a//2 + 2^-n^2\nlocal m = x%2^8" },
+	{ name: "Lua: unary operators stay, minuses never fuse", lang: "lua", input: "local a = - x * # list\nlocal b = not (i + 1 > n)\nlocal c = k * (a - -b)\nlocal d = a * - b\nif a < - 1 then end\nif (a + b) > - 1 then end", expected: "local a = - x*# list\nlocal b = not (i+1>n)\nlocal c = k*(a - -b)\nlocal d = a*- b\nif a < - 1 then end\nif (a+b) > - 1 then end" },
+	{ name: "Lua: tight next to a unary minus", lang: "lua", input: "f(a < -1, b .. -c, -d .. e)", expected: "f(a<-1, b..-c, -d..e)" },
+	{ name: "Lua: long strings and comments are not touched", lang: "lua", input: "local s = [==[ a + b ]] x * y ]==] .. [[ 1 .. 2 ]]\n--[=[ a * b\n]] c - -d ]=]\nlocal n = 1 + 2 -- a * b\nlocal m = a --[[ x ]] * b", expected: "local s = [==[ a + b ]] x * y ]==]..[[ 1 .. 2 ]]\n--[=[ a * b\n]] c - -d ]=]\nlocal n = 1 + 2 -- a * b\nlocal m = a --[[ x ]] * b" },
+	{ name: "Lua: for header, calls, subscripts and tables", lang: "lua", input: "for i = 1, n - 1, 2 do\n\tt[i + 1] = f(i * 2, {x = i + 1, [i - 1] = 0})\nend", expected: "for i=1, n-1, 2 do\n\tt[i+1] = f(i*2, {x = i+1, [i-1] = 0})\nend" },
+	{ name: "Lua: one blank line between functions, goto and attributes", lang: "lua", input: "local function a()\n\tgoto done\n\t::done::\nend\nfunction M.b()\n\tlocal x <const> = 1 << 2\nend\n", expected: "local function a()\n\tgoto done\n\t::done::\nend\n\nfunction M.b()\n\tlocal x <const> = 1 << 2\nend\n" },
+	{ name: "Lua: CRLF stays CRLF", lang: "lua", input: "function a() end -- x\r\nfunction b() end\r\nfunction c()\r\n\treturn a+b\r\nend\r\n", expected: "function a() end -- x\r\nfunction b() end\r\n\r\nfunction c()\r\n\treturn a + b\r\nend\r\n" },
+	{ name: "Luau: compound assignment and continue", lang: "luau", input: "x += 1\ny //= 2\ns ..= \"a\" .. b\nz ^= n - 1\ncoins.Value *= 2\nfor i = 1, 10 do if i % 2 == 0 then continue end end", expected: "x+=1\ny//=2\ns..=\"a\"..b\nz^=n - 1\ncoins.Value*=2\nfor i=1, 10 do if i%2 == 0 then continue end end" },
+	{ name: "Luau: type annotations, casts and generics", lang: "luau", input: "type Item = {name: string, price: number?}\ntype Id=string | number\nlocal function first<T>(list: {T}, n: number): T? return list[n + 1] :: T end\nlocal x: Array<number>=(y :: any) :: Array<number>\nlocal f: (number, number) -> number = math.max", expected: "type Item = {name: string, price: number?}\ntype Id = string | number\nlocal function first<T>(list: {T}, n: number): T? return list[n+1] :: T end\nlocal x: Array<number> = (y :: any) :: Array<number>\nlocal f: (number, number) -> number = math.max" },
+	{ name: "Luau: an if-expression is a ternary", lang: "luau", input: "local v = if a + 1 > b then a * 2 else b - 1\nlocal w=if x == 1 then y elseif x<0 then -y else 0", expected: "local v = if a+1>b then a*2 else b-1\nlocal w = if x == 1 then y elseif x<0 then -y else 0" },
+	{ name: "Luau: interpolated strings", lang: "luau", input: "print(`a + b: {a + b} of {n .. `x * {y - 1}`}`)", expected: "print(`a + b: {a+b} of {n..`x * {y-1}`}`)" },
+	{ name: "Luau: the same operator rules as Lua", lang: "luau", input: "if a~=b and not c then d = - e ^ 2 .. 1 ..f end\nlocal s = 1 ..2 .. a.. .5\nlocal m = k * (a - -b)", expected: "if a ~= b and not c then d = - e^2 .. 1 ..f end\nlocal s = 1 ..2 .. a.. .5\nlocal m = k*(a - -b)" },
+	{ name: "Luau: syntax the grammar does not know stays, the rest formats", lang: "luau", input: "type Fn = <T>(T) -> T\nlocal n = a * b", expected: "type Fn = <T>(T) -> T\nlocal n = a*b" },
+	{ name: "Lua: the classic preset spaces .. and ^", lang: "lua", preset: "classic", input: "local s = a..b^2\nx = a~=b", expected: "local s = a .. b ^ 2\nx = a ~= b" },
 ];
 
 // Pairs the re-parse check must tell apart (true = same tokens). tree-sitter's
@@ -293,6 +310,11 @@ const guard: [string, string, string, boolean][] = [
 	["sql", "SELECT COUNT (a);", "SELECT COUNT(a);", false],
 	["sql", "SELECT 'a'\n'b';", "SELECT 'a' 'b';", false],
 	["sql", "SELECT a -- x\n, b;", "SELECT a -- x , b;", false],
+	["lua", "x = a - -b", "x = a--b", false],
+	["lua", "x = 1 .. y", "x = 1..y", false],
+	["lua", "x = a - b", "x = a-b", true],
+	["lua", "x = [[a  b]]", "x = [[a b]]", false],
+	["luau", "x = `a  {b}`", "x = `a {b}`", false],
 ];
 
 // SQL that cannot be read safely comes back untouched, with the reason.
