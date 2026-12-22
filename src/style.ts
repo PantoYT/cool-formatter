@@ -24,6 +24,8 @@ export interface Style {
 	arrowMultiLine: Spacing;         // => in an array literal spanning lines; "align" lines them up
 	functionGap: "one" | "keep";     // blank lines between neighbouring function definitions
 	braces: "attach" | "keep";       // { on the line of its header, } else { on one line
+	markupIndent: "once" | "keep";   // <td><select> on one line: content one level deeper, not two
+	scripts: "format" | "keep";      // JavaScript in the <script> elements of a PHP or HTML file
 	sqlLayout: "compact" | "keep";   // a clause per line, lists packed up to sqlWidth
 	sqlKeywords: "upper" | "keep";
 	sqlWidth: number;                // where compact SQL wraps, with a tab counted as 4
@@ -49,6 +51,8 @@ export const presets: Record<string, Style> = {
 		arrowMultiLine: "align",
 		functionGap: "one",
 		braces: "attach",
+		markupIndent: "once",
+		scripts: "format",
 		sqlLayout: "compact",
 		sqlKeywords: "upper",
 		sqlWidth: 80,
@@ -70,6 +74,8 @@ export const presets: Record<string, Style> = {
 		arrowMultiLine: "keep",
 		functionGap: "keep",
 		braces: "keep",
+		markupIndent: "keep",
+		scripts: "format",
 		sqlLayout: "keep",
 		sqlKeywords: "keep",
 		sqlWidth: 80,
@@ -99,6 +105,10 @@ export function resolveStyle(preset: string, overrides: Record<string, unknown> 
 			if (value !== "one" && value !== "keep") throw new Error(`"functionGap" must be one or keep`);
 		} else if (key === "braces") {
 			if (value !== "attach" && value !== "keep") throw new Error(`"braces" must be attach or keep`);
+		} else if (key === "markupIndent") {
+			if (value !== "once" && value !== "keep") throw new Error(`"markupIndent" must be once or keep`);
+		} else if (key === "scripts") {
+			if (value !== "format" && value !== "keep") throw new Error(`"scripts" must be format or keep`);
 		} else if (key === "sqlLayout") {
 			if (value !== "compact" && value !== "keep") throw new Error(`"sqlLayout" must be compact or keep`);
 		} else if (key === "sqlKeywords") {

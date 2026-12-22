@@ -15,6 +15,7 @@ export interface Adapter {
 	binary: Set<string>;              // nodes with left / operator / right
 	operatorFields?: string[];        // fields holding the operator token(s); default ["operator"], [] = the unnamed children
 	sameAs?: Record<string, string>;  // operators spaced like another one (Lua ^ is **, elsewhere it is xor)
+	scripts?: Adapter;                // HTML around the code: the language of its <script> elements
 	luaLexing?: boolean;              // which characters fuse when a space goes away
 	assignment: Set<string>;          // nodes whose child token is = or a compound assignment
 	conditional: Set<string>;         // ternary a ? b : c
@@ -107,6 +108,8 @@ const ts: Adapter = {
 	grammar: "tree-sitter-typescript/tree-sitter-typescript.wasm",
 	extensions: [".ts", ".mts", ".cts"],
 };
+
+php.scripts = js;
 
 const tsx: Adapter = {
 	...js,

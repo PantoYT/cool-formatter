@@ -6,6 +6,7 @@
 
 import type { Node, Tree } from "web-tree-sitter";
 import type { Adapter, Language } from "./languages.ts";
+import { collapseIndent, sameMarkup, scriptsIn } from "./markup.ts";
 import { parserFor } from "./parser.ts";
 import type { Spacing, Style } from "./style.ts";
 
@@ -389,6 +390,46 @@ export async function plan(source: string, lang: Adapter, style: Style): Promise
 
 export async function format(source: string, lang: Language, style: Style, indent?: string): Promise<Result> {
 	if ("format" in lang) return lang.format(source, style, indent);
+	const result = await spacing(source, lang, style);
+	return lang.scripts && !result.skipped ? markup(result, lang, lang.scripts, style) : result;
+}
+
+// The HTML around the code: its indentation and the JavaScript in it.
+async function markup(result: Result, lang: Adapter, scripts: Adapter, style: Style): Promise<Result> {
+	let { text, edits } = result;
+	const parser = await parserFor(lang);
+	const tree = parser.parse(text);
+	try {
+		// Half-written PHP: where the markup starts and ends is a guess then.
+		if (!tree || tree.rootNode.hasError) return result;
+		if (style.scripts === "format") {
+			for (const { start, end } of scriptsIn(text, tree).reverse()) {
+				const inner = await spacing(text.slice(start, end), scripts, style);
+				if (!inner.changed) continue;
+				text = text.slice(0, start) + inner.text + text.slice(end);
+				edits+=inner.edits;
+			}
+		}
+		if (style.markupIndent === "once") {
+			const before = parser.parse(text);
+			const moved = before ? collapseIndent(text, before) : text;
+			const after = moved === text ? null : parser.parse(moved);
+			if (before && after && sameMarkup(before, after)) {
+				text = moved;
+				edits++;
+			}
+			before?.delete();
+			after?.delete();
+		}
+		return { text, changed: result.changed || text !== result.text, edits };
+	} finally {
+		tree?.delete();
+		parser.delete();
+	}
+}
+
+// The spacing pass over one language, with its safety check.
+async function spacing(source: string, lang: Adapter, style: Style): Promise<Result> {
 	const parser = await parserFor(lang);
 	try {
 		const tree = parser.parse(source);

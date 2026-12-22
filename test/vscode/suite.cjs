@@ -116,6 +116,10 @@ exports.run = async function () {
 			contains("then the operators: compound", text, "$suma+=$z;");
 			contains("then the operators: division", text, "return $suma/count($zmienne);");
 
+			check("HTML in a PHP file: one level for <td><select>, JS spacing in <script>",
+				await formatted(path.join(ws, "f.php"), "<table><tr><td><select><option>1</option><option>2</option></select></td></tr></table>\n<script>\nfor(let i=0;i<n;i++) x = a * b - 1;\n</script>\n"),
+				"<table>\n\t<tr>\n\t\t<td><select>\n\t\t\t<option>1</option>\n\t\t\t<option>2</option>\n\t\t</select></td>\n\t</tr>\n</table>\n<script>\n\tfor (let i=0; i<n; i++) x = a*b - 1;\n</script>");
+
 			await vscode.workspace.getConfiguration("coolFormatter").update("baseFormatter", "none", vscode.ConfigurationTarget.Workspace);
 			await sleep(300);
 			check("baseFormatter none skips Intelephense",

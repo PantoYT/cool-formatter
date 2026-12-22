@@ -75,6 +75,26 @@ leaves arrays and blank lines alone. Bit operators, shifts, `instanceof`, `in`,
 `is` and Rust ranges are always left as written, and so are Rust macro
 arguments such as `println!(...)`, which the grammar sees as raw tokens.
 
+## HTML in PHP files
+
+The layout of the HTML comes from Intelephense. Cool Formatter then does two
+things to it, also in `.html` files that VS Code opens as PHP:
+
+- Tags that open on one line and close on one line indent their content once.
+  Intelephense adds a level for each of them:
+
+  ```html
+  <td><select name="a">
+  	<option>1</option>
+  </select></td>
+  ```
+
+- JavaScript in `<script>` gets the operator spacing of a `.js` file, unless
+  there is PHP inside it. Semicolons are not added there.
+
+`<pre>`, `<textarea>`, attribute values and PHP strings keep their line starts.
+`"markupIndent": "keep"` and `"scripts": "keep"` turn the two off.
+
 ## Lua and Luau
 
 `.lua` files are read as Lua, `.luau` files as Luau, the Roblox dialect. A
@@ -215,7 +235,8 @@ and overrides single options, for the extension and the command line alike:
 
 Every option of `src/style.ts` can be set; spacing values are `tight`,
 `spaced` or `keep`, plus `align` for `arrowMultiLine`, and `functionGap` is
-`one` or `keep`. For SQL there are `sqlLayout` (`compact` or `keep`),
+`one` or `keep`. For HTML in PHP files there are `markupIndent` (`once` or
+`keep`) and `scripts` (`format` or `keep`), for SQL `sqlLayout` (`compact` or `keep`),
 `sqlKeywords` (`upper` or `keep`), `sqlWidth` (80) and `sqlInText` (`keep`
 or `format`).
 
@@ -247,6 +268,10 @@ PHP's `token_get_all` (82 files), identical `g++ -S` assembly (65), the
 TypeScript parser's tokens for JS (32), Python's `tokenize` (100) and
 identical `javac` bytecode for the Java files that compile on their own (7).
 None differed. Rust and C# rely on the checks above.
+
+The HTML pass was run over 642 PHP and HTML files (some of them several versions
+of one file): PHP's tokens, the parsed HTML and the tokens of the scripts were
+the same before and after.
 
 About 1800 Lua and Luau files (game and tool scripts, Lua's own tests, a Roblox
 game) were formatted with both presets and with everything tight, and compared
